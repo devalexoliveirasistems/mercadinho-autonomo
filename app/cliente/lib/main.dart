@@ -1,6 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-void main() {
+import 'config/supabase_config.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Supabase.initialize(
+    url: SupabaseConfig.url,
+    publishableKey: SupabaseConfig.publishableKey,
+  );
+
   runApp(const MercadinhoApp());
 }
 
@@ -14,9 +24,7 @@ class MercadinhoApp extends StatelessWidget {
       title: 'Mercadinho Autônomo',
       theme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.green,
-        ),
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.green),
       ),
       home: const WelcomePage(),
     );
@@ -36,21 +44,14 @@ class WelcomePage extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(
-                  Icons.storefront,
-                  size: 90,
-                  color: Colors.green,
-                ),
+                const Icon(Icons.storefront, size: 90, color: Colors.green),
 
                 const SizedBox(height: 24),
 
                 const Text(
                   'Mercadinho Autônomo',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 30,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold),
                 ),
 
                 const SizedBox(height: 12),
@@ -58,9 +59,7 @@ class WelcomePage extends StatelessWidget {
                 const Text(
                   'Compre de forma simples,\nrápida e segura.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 18,
-                  ),
+                  style: TextStyle(fontSize: 18),
                 ),
 
                 const SizedBox(height: 40),
@@ -70,10 +69,7 @@ class WelcomePage extends StatelessWidget {
                   height: 52,
                   child: ElevatedButton(
                     onPressed: () {},
-                    child: const Text(
-                      'ENTRAR',
-                      style: TextStyle(fontSize: 17),
-                    ),
+                    child: const Text('ENTRAR', style: TextStyle(fontSize: 17)),
                   ),
                 ),
 
