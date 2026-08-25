@@ -12,13 +12,30 @@ class ClienteHomeScreen extends StatefulWidget {
 
 class _ClienteHomeScreenState extends State<ClienteHomeScreen> {
   final ProductService _productService = ProductService();
+  final TextEditingController _buscaController = TextEditingController();
 
   late Future<List<Product>> _produtosFuture;
+
+  String _categoriaSelecionada = 'Todas';
+  String _busca = '';
 
   @override
   void initState() {
     super.initState();
+
     _produtosFuture = _productService.listarProdutos();
+
+    _buscaController.addListener(() {
+      setState(() {
+        _busca = _buscaController.text.trim().toLowerCase();
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _buscaController.dispose();
+    super.dispose();
   }
 
   Future<void> _atualizarProdutos() async {
@@ -29,10 +46,50 @@ class _ClienteHomeScreenState extends State<ClienteHomeScreen> {
     await _produtosFuture;
   }
 
+  List<Product> _filtrarProdutos(List<Product> produtos) {
+    return produtos.where((produto) {
+      final correspondeCategoria =
+          _categoriaSelecionada == 'Todas' ||
+          produto.categoria == _categoriaSelecionada;
+
+      final correspondeBusca =
+          _busca.isEmpty ||
+          produto.nome.toLowerCase().contains(_busca) ||
+          (produto.descricao?.toLowerCase().contains(_busca) ?? false);
+
+      return correspondeCategoria && correspondeBusca;
+    }).toList();
+  }
+
+  List<String> _obterCategorias(List<Product> produtos) {
+    final categorias = produtos
+        .map((produto) => produto.categoria)
+        .whereType<String>()
+        .where((categoria) => categoria.trim().isNotEmpty)
+        .toSet()
+        .toList();
+
+    categorias.sort();
+
+    return ['Todas', ...categorias];
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Mercadinho Autônomo')),
+      appBar: AppBar(
+        title: const Text(
+          'Mercado Autônomo',
+          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+        ),
+        actions: [
+          IconButton(
+            onPressed: () {},
+            icon: const Icon(Icons.shopping_cart_outlined),
+            tooltip: 'Carrinho',
+          ),
+        ],
+      ),
       body: FutureBuilder<List<Product>>(
         future: _produtosFuture,
         builder: (context, snapshot) {
@@ -65,100 +122,234 @@ class _ClienteHomeScreenState extends State<ClienteHomeScreen> {
           }
 
           final produtos = snapshot.data ?? [];
-
-          if (produtos.isEmpty) {
-            return RefreshIndicator(
-              onRefresh: _atualizarProdutos,
-              child: ListView(
-                children: const [
-                  SizedBox(height: 180),
-                  Center(child: Text('Nenhum produto disponível.')),
-                ],
-              ),
-            );
-          }
+          final categorias = _obterCategorias(produtos);
+          final produtosFiltrados = _filtrarProdutos(produtos);
 
           return RefreshIndicator(
             onRefresh: _atualizarProdutos,
-            child: ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: produtos.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                final produto = produtos[index];
-
-                return Card(
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          width: 64,
-                          height: 64,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(12),
-                            color: Colors.green.withValues(alpha: 0.1),
-                          ),
-                          child: const Icon(
-                            Icons.shopping_bag_outlined,
-                            size: 32,
-                            color: Colors.green,
-                          ),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+                    child: TextField(
+                      controller: _buscaController,
+                      decoration: InputDecoration(
+                        hintText: 'Buscar produto...',
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: _busca.isNotEmpty
+                            ? IconButton(
+                                onPressed: _buscaController.clear,
+                                icon: const Icon(Icons.clear),
+                              )
+                            : null,
+                        filled: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 14,
                         ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                produto.nome,
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              if (produto.categoria != null &&
-                                  produto.categoria!.trim().isNotEmpty) ...[
-                                const SizedBox(height: 4),
-                                Text(
-                                  produto.categoria!,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: Colors.grey.shade600,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ],
-                              if (produto.descricao != null &&
-                                  produto.descricao!.trim().isNotEmpty) ...[
-                                const SizedBox(height: 4),
-                                Text(
-                                  produto.descricao!,
-                                  style: TextStyle(color: Colors.grey.shade700),
-                                ),
-                              ],
-                              const SizedBox(height: 8),
-                              Text(
-                                'R\$ ${produto.preco.toStringAsFixed(2).replaceAll('.', ',')}',
-                                style: const TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text('Estoque: ${produto.estoque}'),
-                            ],
-                          ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide.none,
                         ),
-                      ],
+                      ),
                     ),
                   ),
-                );
-              },
+                ),
+
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: 46,
+                    child: ListView.separated(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      scrollDirection: Axis.horizontal,
+                      itemCount: categorias.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 8),
+                      itemBuilder: (context, index) {
+                        final categoria = categorias[index];
+                        final selecionada = categoria == _categoriaSelecionada;
+
+                        return ChoiceChip(
+                          label: Text(categoria),
+                          selected: selecionada,
+                          onSelected: (_) {
+                            setState(() {
+                              _categoriaSelecionada = categoria;
+                            });
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                ),
+
+                if (produtosFiltrados.isEmpty)
+                  const SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Text(
+                          'Nenhum produto encontrado.',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+                    sliver: SliverGrid(
+                      delegate: SliverChildBuilderDelegate((context, index) {
+                        final produto = produtosFiltrados[index];
+
+                        return _ProdutoCard(
+                          produto: produto,
+                          onAdicionar: () {},
+                        );
+                      }, childCount: produtosFiltrados.length),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            crossAxisSpacing: 12,
+                            mainAxisSpacing: 12,
+                            childAspectRatio: 0.55,
+                          ),
+                    ),
+                  ),
+              ],
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _ProdutoCard extends StatelessWidget {
+  final Product produto;
+  final VoidCallback onAdicionar;
+
+  const _ProdutoCard({required this.produto, required this.onAdicionar});
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      elevation: 1,
+      margin: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // ÁREA DA IMAGEM
+          SizedBox(
+            height: 130,
+            child: Container(
+              color: Colors.transparent,
+              alignment: Alignment.center,
+              child:
+                  produto.imagemUrl != null &&
+                      produto.imagemUrl!.trim().isNotEmpty
+                  ? Image.network(
+                      produto.imagemUrl!,
+                      fit: BoxFit.contain,
+                      width: double.infinity,
+                      height: double.infinity,
+                      errorBuilder: (_, _, _) {
+                        return const Icon(
+                          Icons.shopping_bag_outlined,
+                          size: 64,
+                          color: Colors.green,
+                        );
+                      },
+                    )
+                  : const Icon(
+                      Icons.shopping_bag_outlined,
+                      size: 64,
+                      color: Colors.green,
+                    ),
+            ),
+          ),
+
+          // ÁREA DAS INFORMAÇÕES
+          Container(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  produto.nome,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+
+                if (produto.categoria != null &&
+                    produto.categoria!.trim().isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    produto.categoria!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                  ),
+                ],
+
+                const SizedBox(height: 7),
+
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'R\$ ${produto.preco.toStringAsFixed(2).replaceAll('.', ',')}',
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            produto.estoque > 0
+                                ? 'Estoque: ${produto.estoque}'
+                                : 'Sem estoque',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: produto.estoque > 0
+                                  ? Colors.grey.shade700
+                                  : Colors.red,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(width: 8),
+
+                    SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: ElevatedButton(
+                        onPressed: produto.estoque > 0 ? onAdicionar : null,
+                        style: ElevatedButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          shape: const CircleBorder(),
+                        ),
+                        child: const Icon(Icons.add, size: 22),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
