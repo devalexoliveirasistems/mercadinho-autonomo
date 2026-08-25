@@ -64,7 +64,8 @@ class _OrderSummaryScreenState extends State<OrderSummaryScreen> {
 
       if (!mounted) return;
 
-      Navigator.of(context).popUntil((route) => route.isFirst);
+      Navigator.of(context).pop();
+      Navigator.of(context).pop();
     } on PostgrestException catch (e) {
       if (!mounted) return;
 
