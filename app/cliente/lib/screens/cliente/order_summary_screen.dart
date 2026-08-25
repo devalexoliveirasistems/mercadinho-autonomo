@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../services/cart_service.dart';
+import '../../services/order_service.dart';
 
 class OrderSummaryScreen extends StatefulWidget {
   final CartService cartService;
@@ -14,8 +16,84 @@ class OrderSummaryScreen extends StatefulWidget {
 class _OrderSummaryScreenState extends State<OrderSummaryScreen> {
   CartService get _cart => widget.cartService;
 
+  final OrderService _orderService = OrderService();
+
+  bool _confirmando = false;
+
   String _formatarPreco(double valor) {
     return 'R\$ ${valor.toStringAsFixed(2).replaceAll('.', ',')}';
+  }
+
+  Future<void> _confirmarPedido() async {
+    if (_cart.itens.isEmpty) {
+      return;
+    }
+
+    setState(() {
+      _confirmando = true;
+    });
+
+    try {
+      final pedidoId = await _orderService.criarPedido(_cart.itens);
+
+      if (!mounted) return;
+
+      _cart.limpar();
+
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) {
+          return AlertDialog(
+            title: const Text('Pedido confirmado'),
+            content: Text(
+              'Seu pedido foi criado com sucesso.\n\n'
+              'Número do pedido:\n$pedidoId',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                },
+                child: const Text('OK'),
+              ),
+            ],
+          );
+        },
+      );
+
+      if (!mounted) return;
+
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    } on PostgrestException catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            e.message.isNotEmpty
+                ? e.message
+                : 'Não foi possível confirmar o pedido.',
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Não foi possível confirmar o pedido. Tente novamente.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _confirmando = false;
+        });
+      }
+    }
   }
 
   @override
@@ -117,11 +195,19 @@ class _OrderSummaryScreenState extends State<OrderSummaryScreen> {
                           width: double.infinity,
                           height: 52,
                           child: ElevatedButton(
-                            onPressed: () {},
-                            child: const Text(
-                              'CONFIRMAR PEDIDO',
-                              style: TextStyle(fontSize: 17),
-                            ),
+                            onPressed: _confirmando ? null : _confirmarPedido,
+                            child: _confirmando
+                                ? const SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Text(
+                                    'CONFIRMAR PEDIDO',
+                                    style: TextStyle(fontSize: 17),
+                                  ),
                           ),
                         ),
                       ],
