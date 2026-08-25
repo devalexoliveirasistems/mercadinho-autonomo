@@ -81,249 +81,296 @@ class _ClienteHomeScreenState extends State<ClienteHomeScreen> {
     return ['Todas', ...categorias];
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Mercado Autônomo',
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-        ),
-        actions: [
-          IconButton(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => CartScreen(cartService: _cartService),
-                ),
-              );
-            },
-            icon: const Icon(Icons.shopping_cart_outlined),
-            tooltip: 'Carrinho',
+  Future<void> _confirmarSaida() async {
+    final navigator = Navigator.of(context);
+
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Sair da conta?'),
+          content: const Text(
+            'Você precisará entrar novamente para acessar o Mercado Autônomo.',
           ),
-          IconButton(
-            onPressed: () {
-              showModalBottomSheet(
-                context: context,
-                showDragHandle: true,
-                builder: (context) {
-                  return SafeArea(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const ListTile(
-                          leading: CircleAvatar(
-                            child: Icon(Icons.person_outline),
-                          ),
-                          title: Text(
-                            'Minha conta',
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                        const Divider(),
-                        ListTile(
-                          leading: const Icon(Icons.receipt_long_outlined),
-                          title: const Text('Meus pedidos'),
-                          onTap: () {
-                            Navigator.pop(context);
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop(false);
+              },
+              child: const Text('CANCELAR'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop(true);
+              },
+              child: const Text('SAIR'),
+            ),
+          ],
+        );
+      },
+    );
 
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => const OrdersScreen(),
-                              ),
-                            );
-                          },
-                        ),
+    if (confirmar != true) {
+      return;
+    }
 
-                        ListTile(
-                          leading: const Icon(Icons.person_outline),
-                          title: const Text('Dados pessoais'),
-                          onTap: () {
-                            Navigator.pop(context);
+    await Supabase.instance.client.auth.signOut();
 
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => const ProfileViewScreen(),
-                              ),
-                            );
-                          },
-                        ),
+    if (!mounted) {
+      return;
+    }
 
-                        ListTile(
-                          leading: const Icon(Icons.logout),
-                          title: const Text('Sair'),
-                          onTap: () async {
-                            final navigator = Navigator.of(context);
+    navigator.pushNamedAndRemoveUntil('/', (route) => false);
+  }
 
-                            Navigator.pop(context);
+  void _abrirCarrinho() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => CartScreen(cartService: _cartService),
+      ),
+    );
+  }
 
-                            await Supabase.instance.client.auth.signOut();
+  void _abrirConta() {
+    showModalBottomSheet(
+      context: context,
+      showDragHandle: true,
+      builder: (context) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const ListTile(
+                leading: CircleAvatar(child: Icon(Icons.person_outline)),
+                title: Text(
+                  'Minha conta',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
+              const Divider(),
 
-                            if (!mounted) return;
+              ListTile(
+                leading: const Icon(Icons.receipt_long_outlined),
+                title: const Text('Meus pedidos'),
+                onTap: () {
+                  Navigator.pop(context);
 
-                            navigator.pushNamedAndRemoveUntil(
-                              '/',
-                              (route) => false,
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 8),
-                      ],
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const OrdersScreen(),
                     ),
                   );
                 },
-              );
-            },
-            icon: const Icon(Icons.person_outline),
-            tooltip: 'Minha conta',
-          ),
-        ],
-      ),
-      body: FutureBuilder<List<Product>>(
-        future: _produtosFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
+              ),
 
-          if (snapshot.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.error_outline, size: 56),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Não foi possível carregar os produtos.',
-                      textAlign: TextAlign.center,
+              ListTile(
+                leading: const Icon(Icons.person_outline),
+                title: const Text('Dados pessoais'),
+                onTap: () {
+                  Navigator.pop(context);
+
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const ProfileViewScreen(),
                     ),
-                    const SizedBox(height: 16),
-                    ElevatedButton(
-                      onPressed: _atualizarProdutos,
-                      child: const Text('TENTAR NOVAMENTE'),
-                    ),
-                  ],
+                  );
+                },
+              ),
+
+              ListTile(
+                leading: const Icon(Icons.logout),
+                title: const Text('Sair'),
+                onTap: _confirmarSaida,
+              ),
+
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _adicionarProduto(Product produto) {
+    _cartService.adicionarProduto(produto);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('${produto.nome} adicionado ao carrinho.'),
+        duration: const Duration(seconds: 1),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) {
+          return;
+        }
+
+        _confirmarSaida();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text(
+            'Mercado Autônomo',
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+          ),
+          actions: [
+            IconButton(
+              onPressed: _abrirCarrinho,
+              icon: const Icon(Icons.shopping_cart_outlined),
+              tooltip: 'Carrinho',
+            ),
+            IconButton(
+              onPressed: _abrirConta,
+              icon: const Icon(Icons.person_outline),
+              tooltip: 'Minha conta',
+            ),
+          ],
+        ),
+        body: FutureBuilder<List<Product>>(
+          future: _produtosFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+
+            if (snapshot.hasError) {
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.error_outline, size: 56),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Não foi possível carregar os produtos.',
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 16),
+                      ElevatedButton(
+                        onPressed: _atualizarProdutos,
+                        child: const Text('TENTAR NOVAMENTE'),
+                      ),
+                    ],
+                  ),
                 ),
+              );
+            }
+
+            final produtos = snapshot.data ?? [];
+            final categorias = _obterCategorias(produtos);
+            final produtosFiltrados = _filtrarProdutos(produtos);
+
+            return RefreshIndicator(
+              onRefresh: _atualizarProdutos,
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+                      child: TextField(
+                        controller: _buscaController,
+                        decoration: InputDecoration(
+                          hintText: 'Buscar produto...',
+                          prefixIcon: const Icon(Icons.search),
+                          suffixIcon: _busca.isNotEmpty
+                              ? IconButton(
+                                  onPressed: _buscaController.clear,
+                                  icon: const Icon(Icons.clear),
+                                )
+                              : null,
+                          filled: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 14,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide.none,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  SliverToBoxAdapter(
+                    child: SizedBox(
+                      height: 46,
+                      child: ListView.separated(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        scrollDirection: Axis.horizontal,
+                        itemCount: categorias.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 8),
+                        itemBuilder: (context, index) {
+                          final categoria = categorias[index];
+
+                          final selecionada =
+                              categoria == _categoriaSelecionada;
+
+                          return ChoiceChip(
+                            label: Text(categoria),
+                            selected: selecionada,
+                            onSelected: (_) {
+                              setState(() {
+                                _categoriaSelecionada = categoria;
+                              });
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+
+                  if (produtosFiltrados.isEmpty)
+                    const SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(24),
+                          child: Text(
+                            'Nenhum produto encontrado.',
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+                      sliver: SliverGrid(
+                        delegate: SliverChildBuilderDelegate((context, index) {
+                          final produto = produtosFiltrados[index];
+
+                          return _ProdutoCard(
+                            produto: produto,
+                            onAdicionar: () {
+                              _adicionarProduto(produto);
+                            },
+                          );
+                        }, childCount: produtosFiltrados.length),
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              crossAxisSpacing: 12,
+                              mainAxisSpacing: 12,
+                              childAspectRatio: 0.55,
+                            ),
+                      ),
+                    ),
+                ],
               ),
             );
-          }
-
-          final produtos = snapshot.data ?? [];
-          final categorias = _obterCategorias(produtos);
-          final produtosFiltrados = _filtrarProdutos(produtos);
-
-          return RefreshIndicator(
-            onRefresh: _atualizarProdutos,
-            child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
-                    child: TextField(
-                      controller: _buscaController,
-                      decoration: InputDecoration(
-                        hintText: 'Buscar produto...',
-                        prefixIcon: const Icon(Icons.search),
-                        suffixIcon: _busca.isNotEmpty
-                            ? IconButton(
-                                onPressed: _buscaController.clear,
-                                icon: const Icon(Icons.clear),
-                              )
-                            : null,
-                        filled: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          vertical: 14,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: 46,
-                    child: ListView.separated(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      scrollDirection: Axis.horizontal,
-                      itemCount: categorias.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 8),
-                      itemBuilder: (context, index) {
-                        final categoria = categorias[index];
-                        final selecionada = categoria == _categoriaSelecionada;
-
-                        return ChoiceChip(
-                          label: Text(categoria),
-                          selected: selecionada,
-                          onSelected: (_) {
-                            setState(() {
-                              _categoriaSelecionada = categoria;
-                            });
-                          },
-                        );
-                      },
-                    ),
-                  ),
-                ),
-
-                if (produtosFiltrados.isEmpty)
-                  const SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(24),
-                        child: Text(
-                          'Nenhum produto encontrado.',
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    ),
-                  )
-                else
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-                    sliver: SliverGrid(
-                      delegate: SliverChildBuilderDelegate((context, index) {
-                        final produto = produtosFiltrados[index];
-
-                        return _ProdutoCard(
-                          produto: produto,
-                          onAdicionar: () {
-                            _cartService.adicionarProduto(produto);
-
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  '${produto.nome} adicionado ao carrinho.',
-                                ),
-                                duration: const Duration(seconds: 1),
-                              ),
-                            );
-                          },
-                        );
-                      }, childCount: produtosFiltrados.length),
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            crossAxisSpacing: 12,
-                            mainAxisSpacing: 12,
-                            childAspectRatio: 0.55,
-                          ),
-                    ),
-                  ),
-              ],
-            ),
-          );
-        },
+          },
+        ),
       ),
     );
   }
@@ -344,7 +391,6 @@ class _ProdutoCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // ÁREA DA IMAGEM
           SizedBox(
             height: 130,
             child: Container(
@@ -374,7 +420,6 @@ class _ProdutoCard extends StatelessWidget {
             ),
           ),
 
-          // ÁREA DAS INFORMAÇÕES
           Container(
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
             child: Column(
