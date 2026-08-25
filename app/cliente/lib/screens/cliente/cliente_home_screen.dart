@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../models/product.dart';
 import '../../services/product_service.dart';
+import '../../services/cart_service.dart';
+import 'cart_screen.dart';
 
 class ClienteHomeScreen extends StatefulWidget {
   const ClienteHomeScreen({super.key});
@@ -12,6 +14,7 @@ class ClienteHomeScreen extends StatefulWidget {
 
 class _ClienteHomeScreenState extends State<ClienteHomeScreen> {
   final ProductService _productService = ProductService();
+  final CartService _cartService = CartService();
   final TextEditingController _buscaController = TextEditingController();
 
   late Future<List<Product>> _produtosFuture;
@@ -84,7 +87,14 @@ class _ClienteHomeScreenState extends State<ClienteHomeScreen> {
         ),
         actions: [
           IconButton(
-            onPressed: () {},
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => CartScreen(cartService: _cartService),
+                ),
+              );
+            },
             icon: const Icon(Icons.shopping_cart_outlined),
             tooltip: 'Carrinho',
           ),
@@ -205,7 +215,18 @@ class _ClienteHomeScreenState extends State<ClienteHomeScreen> {
 
                         return _ProdutoCard(
                           produto: produto,
-                          onAdicionar: () {},
+                          onAdicionar: () {
+                            _cartService.adicionarProduto(produto);
+
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  '${produto.nome} adicionado ao carrinho.',
+                                ),
+                                duration: const Duration(seconds: 1),
+                              ),
+                            );
+                          },
                         );
                       }, childCount: produtosFiltrados.length),
                       gridDelegate:
