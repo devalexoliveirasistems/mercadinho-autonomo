@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../cliente/cliente_home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -22,16 +25,45 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _entrar() {
+  Future<void> _entrar() async {
     if (!_formKey.currentState!.validate()) {
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Login será conectado ao Supabase na próxima etapa.'),
-      ),
-    );
+    try {
+      await Supabase.instance.client.auth.signInWithPassword(
+        email: _emailController.text.trim(),
+        password: _senhaController.text,
+      );
+
+      if (!mounted) return;
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const ClienteHomeScreen()),
+      );
+    } on AuthException catch (e) {
+      if (!mounted) return;
+
+      String mensagem = 'Não foi possível entrar.';
+
+      if (e.message.toLowerCase().contains('invalid login credentials')) {
+        mensagem = 'E-mail ou senha incorretos.';
+      } else if (e.message.toLowerCase().contains('email not confirmed')) {
+        mensagem = 'Este e-mail ainda não foi confirmado.';
+      }
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(mensagem)));
+    } catch (_) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Ocorreu um erro ao entrar. Tente novamente.'),
+        ),
+      );
+    }
   }
 
   @override
