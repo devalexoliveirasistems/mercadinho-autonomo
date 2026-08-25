@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../models/product.dart';
 import '../../services/product_service.dart';
 import '../../services/cart_service.dart';
+
 import 'cart_screen.dart';
+import 'orders_screen.dart';
 
 class ClienteHomeScreen extends StatefulWidget {
   const ClienteHomeScreen({super.key});
@@ -97,6 +100,75 @@ class _ClienteHomeScreenState extends State<ClienteHomeScreen> {
             },
             icon: const Icon(Icons.shopping_cart_outlined),
             tooltip: 'Carrinho',
+          ),
+          IconButton(
+            onPressed: () {
+              showModalBottomSheet(
+                context: context,
+                showDragHandle: true,
+                builder: (context) {
+                  return SafeArea(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const ListTile(
+                          leading: CircleAvatar(
+                            child: Icon(Icons.person_outline),
+                          ),
+                          title: Text(
+                            'Minha conta',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        const Divider(),
+                        ListTile(
+                          leading: const Icon(Icons.receipt_long_outlined),
+                          title: const Text('Meus pedidos'),
+                          onTap: () {
+                            Navigator.pop(context);
+
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const OrdersScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                        ListTile(
+                          leading: const Icon(Icons.person_outline),
+                          title: const Text('Dados pessoais'),
+                          onTap: () {
+                            Navigator.pop(context);
+                          },
+                        ),
+                        ListTile(
+                          leading: const Icon(Icons.logout),
+                          title: const Text('Sair'),
+                          onTap: () async {
+                            final navigator = Navigator.of(context);
+
+                            Navigator.pop(context);
+
+                            await Supabase.instance.client.auth.signOut();
+
+                            if (!mounted) return;
+
+                            navigator.pushNamedAndRemoveUntil(
+                              '/',
+                              (route) => false,
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                    ),
+                  );
+                },
+              );
+            },
+            icon: const Icon(Icons.person_outline),
+            tooltip: 'Minha conta',
           ),
         ],
       ),
