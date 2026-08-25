@@ -6,7 +6,7 @@ void main() {
   testWidgets('Tela inicial do Mercadinho Autônomo', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MercadinhoApp());
+    await tester.pumpWidget(const MercadoAutonomoApp());
 
     expect(find.text('Mercadinho Autônomo'), findsOneWidget);
     expect(find.text('ENTRAR'), findsOneWidget);

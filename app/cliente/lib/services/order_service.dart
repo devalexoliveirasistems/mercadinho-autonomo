@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/cart_item.dart';
 import '../models/order.dart';
+import '../models/order_item.dart';
 
 class OrderService {
   final SupabaseClient _supabase = Supabase.instance.client;
@@ -38,6 +39,30 @@ class OrderService {
 
     return (resposta as List)
         .map((item) => Order.fromMap(Map<String, dynamic>.from(item as Map)))
+        .toList();
+  }
+
+  Future<List<OrderItem>> listarItensDoPedido(String pedidoId) async {
+    final resposta = await _supabase
+        .from('order_items')
+        .select('''
+        id,
+        order_id,
+        product_id,
+        quantidade,
+        preco_unitario,
+        subtotal,
+        products (
+          nome
+        )
+      ''')
+        .eq('order_id', pedidoId)
+        .order('created_at');
+
+    return (resposta as List)
+        .map(
+          (item) => OrderItem.fromMap(Map<String, dynamic>.from(item as Map)),
+        )
         .toList();
   }
 }

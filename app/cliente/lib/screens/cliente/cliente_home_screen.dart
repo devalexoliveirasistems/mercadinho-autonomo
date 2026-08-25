@@ -1,9 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../models/product.dart';
-import '../../services/product_service.dart';
 import '../../services/cart_service.dart';
+import '../../services/product_service.dart';
 
 import 'cart_screen.dart';
 import 'orders_screen.dart';
@@ -22,9 +24,29 @@ class _ClienteHomeScreenState extends State<ClienteHomeScreen> {
   final TextEditingController _buscaController = TextEditingController();
 
   late Future<List<Product>> _produtosFuture;
+  Timer? _bannerTimer;
 
   String _categoriaSelecionada = 'Todas';
   String _busca = '';
+  int _bannerIndex = 0;
+
+  final List<Map<String, String>> _mensagensBanner = [
+    {
+      'icone': '🛍️',
+      'titulo': 'Bem-vindo ao Mercado Autônomo',
+      'subtitulo': 'Boas compras!',
+    },
+    {
+      'icone': '✨',
+      'titulo': 'Confira nossas novidades',
+      'subtitulo': 'Produtos esperando por você.',
+    },
+    {
+      'icone': '🛒',
+      'titulo': 'Compra rápida e simples',
+      'subtitulo': 'Escolha, adicione e pronto.',
+    },
+  ];
 
   @override
   void initState() {
@@ -37,10 +59,22 @@ class _ClienteHomeScreenState extends State<ClienteHomeScreen> {
         _busca = _buscaController.text.trim().toLowerCase();
       });
     });
+
+    _bannerTimer = Timer.periodic(const Duration(seconds: 4), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+
+      setState(() {
+        _bannerIndex = (_bannerIndex + 1) % _mensagensBanner.length;
+      });
+    });
   }
 
   @override
   void dispose() {
+    _bannerTimer?.cancel();
     _buscaController.dispose();
     super.dispose();
   }
@@ -149,7 +183,6 @@ class _ClienteHomeScreenState extends State<ClienteHomeScreen> {
                 ),
               ),
               const Divider(),
-
               ListTile(
                 leading: const Icon(Icons.receipt_long_outlined),
                 title: const Text('Meus pedidos'),
@@ -164,7 +197,6 @@ class _ClienteHomeScreenState extends State<ClienteHomeScreen> {
                   );
                 },
               ),
-
               ListTile(
                 leading: const Icon(Icons.person_outline),
                 title: const Text('Dados pessoais'),
@@ -179,13 +211,11 @@ class _ClienteHomeScreenState extends State<ClienteHomeScreen> {
                   );
                 },
               ),
-
               ListTile(
                 leading: const Icon(Icons.logout),
                 title: const Text('Sair'),
                 onTap: _confirmarSaida,
               ),
-
               const SizedBox(height: 8),
             ],
           ),
@@ -223,11 +253,6 @@ class _ClienteHomeScreenState extends State<ClienteHomeScreen> {
             style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
           ),
           actions: [
-            IconButton(
-              onPressed: _abrirCarrinho,
-              icon: const Icon(Icons.shopping_cart_outlined),
-              tooltip: 'Carrinho',
-            ),
             IconButton(
               onPressed: _abrirConta,
               icon: const Icon(Icons.person_outline),
@@ -275,9 +300,115 @@ class _ClienteHomeScreenState extends State<ClienteHomeScreen> {
               child: CustomScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 slivers: [
+                  // BANNER ANIMADO + ATUALIZAR + CARRINHO
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+                      child: Container(
+                        height: 78,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(16),
+                          color: Colors.green.withValues(alpha: 0.08),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 500),
+                                transitionBuilder: (child, animation) {
+                                  return FadeTransition(
+                                    opacity: animation,
+                                    child: SlideTransition(
+                                      position: Tween<Offset>(
+                                        begin: const Offset(0.08, 0),
+                                        end: Offset.zero,
+                                      ).animate(animation),
+                                      child: child,
+                                    ),
+                                  );
+                                },
+                                child: Row(
+                                  key: ValueKey(_bannerIndex),
+                                  children: [
+                                    Text(
+                                      _mensagensBanner[_bannerIndex]['icone']!,
+                                      style: const TextStyle(fontSize: 25),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            _mensagensBanner[_bannerIndex]['titulo']!,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            _mensagensBanner[_bannerIndex]['subtitulo']!,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: Colors.grey.shade700,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+
+                            const SizedBox(width: 4),
+
+                            SizedBox(
+                              width: 40,
+                              height: 40,
+                              child: IconButton(
+                                padding: EdgeInsets.zero,
+                                onPressed: _atualizarProdutos,
+                                icon: const Icon(Icons.refresh, size: 22),
+                                tooltip: 'Atualizar produtos',
+                              ),
+                            ),
+
+                            SizedBox(
+                              width: 40,
+                              height: 40,
+                              child: IconButton(
+                                padding: EdgeInsets.zero,
+                                onPressed: _abrirCarrinho,
+                                icon: const Icon(
+                                  Icons.shopping_cart_outlined,
+                                  size: 22,
+                                ),
+                                tooltip: 'Carrinho',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // BUSCA
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
                       child: TextField(
                         controller: _buscaController,
                         decoration: InputDecoration(
@@ -302,6 +433,7 @@ class _ClienteHomeScreenState extends State<ClienteHomeScreen> {
                     ),
                   ),
 
+                  // CATEGORIAS
                   SliverToBoxAdapter(
                     child: SizedBox(
                       height: 46,
@@ -330,6 +462,7 @@ class _ClienteHomeScreenState extends State<ClienteHomeScreen> {
                     ),
                   ),
 
+                  // PRODUTOS
                   if (produtosFiltrados.isEmpty)
                     const SliverFillRemaining(
                       hasScrollBody: false,
@@ -419,7 +552,6 @@ class _ProdutoCard extends StatelessWidget {
                     ),
             ),
           ),
-
           Container(
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
             child: Column(
@@ -434,7 +566,6 @@ class _ProdutoCard extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-
                 if (produto.categoria != null &&
                     produto.categoria!.trim().isNotEmpty) ...[
                   const SizedBox(height: 3),
@@ -445,9 +576,7 @@ class _ProdutoCard extends StatelessWidget {
                     style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
                   ),
                 ],
-
                 const SizedBox(height: 7),
-
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
@@ -477,9 +606,7 @@ class _ProdutoCard extends StatelessWidget {
                         ],
                       ),
                     ),
-
                     const SizedBox(width: 8),
-
                     SizedBox(
                       width: 40,
                       height: 40,

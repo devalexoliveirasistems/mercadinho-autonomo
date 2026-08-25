@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../services/remembered_login_service.dart';
 import '../cliente/cliente_home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -16,7 +17,40 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _senhaController = TextEditingController();
 
+  final RememberedLoginService _rememberedLoginService =
+      RememberedLoginService();
+
   bool _mostrarSenha = false;
+  bool _lembrarConta = false;
+  bool _carregandoEmail = true;
+  bool _entrando = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _carregarEmailLembrado();
+  }
+
+  Future<void> _carregarEmailLembrado() async {
+    try {
+      final email = await _rememberedLoginService.carregarEmail();
+
+      if (!mounted) {
+        return;
+      }
+
+      if (email != null && email.trim().isNotEmpty) {
+        _emailController.text = email;
+        _lembrarConta = true;
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _carregandoEmail = false;
+        });
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -26,43 +60,73 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _entrar() async {
+    if (_entrando) {
+      return;
+    }
+
     if (!_formKey.currentState!.validate()) {
       return;
     }
 
+    setState(() {
+      _entrando = true;
+    });
+
     try {
+      final email = _emailController.text.trim();
+
       await Supabase.instance.client.auth.signInWithPassword(
-        email: _emailController.text.trim(),
+        email: email,
         password: _senhaController.text,
       );
 
-      if (!mounted) return;
+      if (_lembrarConta) {
+        await _rememberedLoginService.salvarEmail(email);
+      } else {
+        await _rememberedLoginService.limparEmail();
+      }
+
+      if (!mounted) {
+        return;
+      }
 
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const ClienteHomeScreen()),
       );
     } on AuthException catch (e) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
 
       String mensagem = 'Não foi possível entrar.';
 
-      if (e.message.toLowerCase().contains('invalid login credentials')) {
+      final erro = e.message.toLowerCase();
+
+      if (erro.contains('invalid login credentials')) {
         mensagem = 'E-mail ou senha incorretos.';
-      } else if (e.message.toLowerCase().contains('email not confirmed')) {
+      } else if (erro.contains('email not confirmed')) {
         mensagem = 'Este e-mail ainda não foi confirmado.';
       }
 
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(mensagem)));
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Ocorreu um erro ao entrar. Tente novamente.'),
         ),
       );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _entrando = false;
+        });
+      }
     }
   }
 
@@ -93,16 +157,23 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 8),
 
                 const Text(
-                  'Entre para acessar o Mercadinho Autônomo.',
+                  'Entre para acessar o Mercado Autônomo.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 16),
                 ),
 
                 const SizedBox(height: 40),
 
+                if (_carregandoEmail)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 16),
+                    child: LinearProgressIndicator(),
+                  ),
+
                 TextFormField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(
                     labelText: 'E-mail',
                     prefixIcon: Icon(Icons.email_outlined),
@@ -126,6 +197,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 TextFormField(
                   controller: _senhaController,
                   obscureText: !_mostrarSenha,
+                  textInputAction: TextInputAction.done,
+                  onFieldSubmitted: (_) {
+                    _entrar();
+                  },
                   decoration: InputDecoration(
                     labelText: 'Senha',
                     prefixIcon: const Icon(Icons.lock_outline),
@@ -154,13 +229,35 @@ class _LoginScreenState extends State<LoginScreen> {
                   },
                 ),
 
-                const SizedBox(height: 24),
+                const SizedBox(height: 8),
+
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _lembrarConta,
+                  onChanged: _entrando
+                      ? null
+                      : (value) {
+                          setState(() {
+                            _lembrarConta = value ?? false;
+                          });
+                        },
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: const Text('Lembrar desta conta'),
+                ),
+
+                const SizedBox(height: 16),
 
                 SizedBox(
                   height: 52,
                   child: ElevatedButton(
-                    onPressed: _entrar,
-                    child: const Text('ENTRAR', style: TextStyle(fontSize: 17)),
+                    onPressed: _entrando ? null : _entrar,
+                    child: _entrando
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('ENTRAR', style: TextStyle(fontSize: 17)),
                   ),
                 ),
               ],
