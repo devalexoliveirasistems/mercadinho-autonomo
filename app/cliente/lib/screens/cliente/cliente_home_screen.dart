@@ -7,6 +7,7 @@ import '../../services/cart_service.dart';
 
 import 'cart_screen.dart';
 import 'orders_screen.dart';
+import 'profile_view_screen.dart';
 
 class ClienteHomeScreen extends StatefulWidget {
   const ClienteHomeScreen({super.key});
@@ -135,13 +136,22 @@ class _ClienteHomeScreenState extends State<ClienteHomeScreen> {
                             );
                           },
                         ),
+
                         ListTile(
                           leading: const Icon(Icons.person_outline),
                           title: const Text('Dados pessoais'),
                           onTap: () {
                             Navigator.pop(context);
+
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const ProfileViewScreen(),
+                              ),
+                            );
                           },
                         ),
+
                         ListTile(
                           leading: const Icon(Icons.logout),
                           title: const Text('Sair'),
