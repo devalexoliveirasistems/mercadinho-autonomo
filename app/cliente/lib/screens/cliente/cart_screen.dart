@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../services/cart_service.dart';
 
+import 'order_summary_screen.dart';
+
 class CartScreen extends StatefulWidget {
   final CartService cartService;
 
@@ -205,7 +207,15 @@ class _CartScreenState extends State<CartScreen> {
                           width: double.infinity,
                           height: 52,
                           child: ElevatedButton(
-                            onPressed: () {},
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      OrderSummaryScreen(cartService: _cart),
+                                ),
+                              );
+                            },
                             child: const Text(
                               'CONTINUAR',
                               style: TextStyle(fontSize: 17),
