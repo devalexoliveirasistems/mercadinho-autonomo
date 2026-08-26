@@ -59,9 +59,9 @@ class _LoginScreenState extends State<LoginScreen> {
   // ============================================================
   // LOGIN NORMAL
   //
-  // IMPORTANTE:
-  // Este método NÃO chama registerPasskey().
-  // Login com senha nunca abre nem cadastra biometria.
+  // Somente e-mail + senha.
+  // Nunca chama registerPasskey().
+  // Nunca chama signInWithPasskey().
   // ============================================================
   Future<void> _entrar() async {
     if (_entrando) {
@@ -104,7 +104,6 @@ class _LoginScreenState extends State<LoginScreen> {
       }
 
       String mensagem = 'Não foi possível entrar.';
-
       final erro = e.message.toLowerCase();
 
       if (erro.contains('invalid login credentials')) {
@@ -137,7 +136,11 @@ class _LoginScreenState extends State<LoginScreen> {
   // ============================================================
   // LOGIN COM PIN / BIOMETRIA
   //
-  // Este é o ÚNICO lugar onde signInWithPasskey é chamado.
+  // Este é o ÚNICO lugar onde signInWithPasskey()
+  // é chamado.
+  //
+  // Se a credencial não existir ou não puder ser usada,
+  // oferecemos o cadastro.
   // ============================================================
   Future<void> _entrarComPasskey() async {
     if (_entrando) {
@@ -172,24 +175,28 @@ class _LoginScreenState extends State<LoginScreen> {
 
       final erro = e.message.toLowerCase();
 
-      final passkeyNaoEncontrada =
+      // Uma credencial inexistente ou inválida neste contexto
+      // significa que precisamos oferecer o cadastro.
+      final precisaCadastrarPasskey =
           erro.contains('webauthn_credential_not_found') ||
           erro.contains('credential not found') ||
           erro.contains('no credentials') ||
-          erro.contains('passkey');
+          erro.contains('credential verification failed');
 
-      if (passkeyNaoEncontrada) {
+      if (precisaCadastrarPasskey) {
         await _oferecerCadastroPasskey();
         return;
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Não foi possível entrar com PIN ou biometria: ${e.message}',
-          ),
-        ),
-      );
+      String mensagem = 'Não foi possível entrar com PIN ou biometria.';
+
+      if (erro.contains('email_not_confirmed') ||
+          erro.contains('email not confirmed')) {
+        mensagem = 'Este e-mail ainda não foi confirmado.';
+      }
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(mensagem)));
     } catch (_) {
       if (!mounted) {
         return;
@@ -214,8 +221,8 @@ class _LoginScreenState extends State<LoginScreen> {
   // ============================================================
   // OFERECER CADASTRO DA PASSKEY
   //
-  // Só chega aqui quando o usuário tentou usar biometria
-  // e não encontramos uma Passkey.
+  // Só acontece quando o usuário clicou explicitamente
+  // no botão de PIN/biometria e a credencial não foi encontrada.
   // ============================================================
   Future<void> _oferecerCadastroPasskey() async {
     if (!mounted) {
@@ -230,7 +237,7 @@ class _LoginScreenState extends State<LoginScreen> {
           content: const Text(
             'Não encontramos uma credencial de PIN ou biometria '
             'para esta conta neste aparelho.\n\n'
-            'Você deseja cadastrar agora?',
+            'Deseja cadastrar agora?',
           ),
           actions: [
             TextButton(
@@ -260,10 +267,8 @@ class _LoginScreenState extends State<LoginScreen> {
   // ============================================================
   // CADASTRO DA PASSKEY
   //
-  // Para cadastrar a Passkey, precisamos primeiro autenticar
-  // a conta com e-mail + senha.
-  //
-  // Isso acontece SOMENTE quando o usuário escolheu cadastrar.
+  // O usuário precisa confirmar a senha da conta antes
+  // de registrar uma nova Passkey.
   // ============================================================
   Future<void> _cadastrarPasskeyComSenha() async {
     final email = _emailController.text.trim();
@@ -289,15 +294,19 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     try {
-      setState(() {
-        _entrando = true;
-      });
+      if (mounted) {
+        setState(() {
+          _entrando = true;
+        });
+      }
 
+      // Primeiro autentica a conta com senha.
       await Supabase.instance.client.auth.signInWithPassword(
         email: email,
         password: senha,
       );
 
+      // Só depois registra a Passkey.
       await Supabase.instance.client.auth.registerPasskey(
         _passkeyAuthenticator,
         friendlyName: 'Mercado Autônomo',
@@ -322,9 +331,31 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       }
 
+      final erro = e.message.toLowerCase();
+
+      // Se a credential já existe, não tentamos criar outra.
+      if (erro.contains('webauthn_credential_exists') ||
+          erro.contains('credential already exists')) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Esta biometria já está cadastrada para esta conta.'),
+          ),
+        );
+
+        return;
+      }
+
+      if (erro.contains('invalid login credentials')) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('A senha informada está incorreta.')),
+        );
+
+        return;
+      }
+
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Não foi possível cadastrar a biometria: ${e.message}'),
+        const SnackBar(
+          content: Text('Não foi possível cadastrar o PIN ou a biometria.'),
         ),
       );
     } catch (_) {
