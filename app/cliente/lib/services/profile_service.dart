@@ -13,12 +13,28 @@ class ProfileService {
     final resposta = await _supabase
         .from('profiles')
         .select(
-          'nome, telefone, cep, rua, numero, complemento, bairro, cidade, estado',
+          'nome, telefone, cep, rua, numero, complemento, bairro, cidade, estado, role',
         )
         .eq('id', usuario.id)
         .maybeSingle();
 
     return resposta;
+  }
+
+  Future<String?> carregarMeuRole() async {
+    final usuario = _supabase.auth.currentUser;
+
+    if (usuario == null) {
+      throw Exception('Usuário não autenticado.');
+    }
+
+    final resposta = await _supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', usuario.id)
+        .maybeSingle();
+
+    return resposta?['role'] as String?;
   }
 
   Future<void> atualizarMeuPerfil({

@@ -3,7 +3,11 @@ import 'package:passkeys/authenticator.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../services/remembered_login_service.dart';
+import '../../services/profile_service.dart';
+
 import '../cliente/cliente_home_screen.dart';
+import '../dono/dono_home_screen.dart';
+
 import 'forgot_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -56,6 +60,41 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _abrirTelaPrincipal() async {
+    final profileService = ProfileService();
+
+    try {
+      final role = await profileService.carregarMeuRole();
+
+      if (!mounted) {
+        return;
+      }
+
+      if (role == 'dono') {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const DonoHomeScreen()),
+        );
+        return;
+      }
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const ClienteHomeScreen()),
+      );
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Não foi possível carregar o perfil da conta.'),
+        ),
+      );
+    }
+  }
+
   // ============================================================
   // LOGIN NORMAL
   //
@@ -94,10 +133,7 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       }
 
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const ClienteHomeScreen()),
-      );
+      await _abrirTelaPrincipal();
     } on AuthException catch (e) {
       if (!mounted) {
         return;
