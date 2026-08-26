@@ -22,8 +22,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final RememberedLoginService _rememberedLoginService =
       RememberedLoginService();
 
-  final PasskeyAuthenticator _passkeyAuthenticator =
-      PasskeyAuthenticator();
+  final PasskeyAuthenticator _passkeyAuthenticator = PasskeyAuthenticator();
 
   bool _mostrarSenha = false;
   bool _lembrarConta = false;
@@ -97,9 +96,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(
-          builder: (context) => const ClienteHomeScreen(),
-        ),
+        MaterialPageRoute(builder: (context) => const ClienteHomeScreen()),
       );
     } on AuthException catch (e) {
       if (!mounted) {
@@ -116,11 +113,8 @@ class _LoginScreenState extends State<LoginScreen> {
         mensagem = 'Este e-mail ainda não foi confirmado.';
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(mensagem),
-        ),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(mensagem)));
     } catch (_) {
       if (!mounted) {
         return;
@@ -128,9 +122,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Ocorreu um erro ao entrar. Tente novamente.',
-          ),
+          content: Text('Ocorreu um erro ao entrar. Tente novamente.'),
         ),
       );
     } finally {
@@ -157,15 +149,12 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
-      final resposta =
-          await Supabase.instance.client.auth.signInWithPasskey(
+      final resposta = await Supabase.instance.client.auth.signInWithPasskey(
         _passkeyAuthenticator,
       );
 
       if (resposta.session == null) {
-        throw const AuthException(
-          'Não foi possível iniciar a sessão.',
-        );
+        throw const AuthException('Não foi possível iniciar a sessão.');
       }
 
       if (!mounted) {
@@ -174,9 +163,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(
-          builder: (context) => const ClienteHomeScreen(),
-        ),
+        MaterialPageRoute(builder: (context) => const ClienteHomeScreen()),
       );
     } on AuthException catch (e) {
       if (!mounted) {
@@ -288,9 +275,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Digite seu e-mail antes de cadastrar a biometria.',
-          ),
+          content: Text('Digite seu e-mail antes de cadastrar a biometria.'),
         ),
       );
 
@@ -324,17 +309,13 @@ class _LoginScreenState extends State<LoginScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'PIN ou biometria cadastrados com sucesso!',
-          ),
+          content: Text('PIN ou biometria cadastrados com sucesso!'),
         ),
       );
 
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(
-          builder: (context) => const ClienteHomeScreen(),
-        ),
+        MaterialPageRoute(builder: (context) => const ClienteHomeScreen()),
       );
     } on AuthException catch (e) {
       if (!mounted) {
@@ -343,9 +324,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            'Não foi possível cadastrar a biometria: ${e.message}',
-          ),
+          content: Text('Não foi possível cadastrar a biometria: ${e.message}'),
         ),
       );
     } catch (_) {
@@ -355,9 +334,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Não foi possível cadastrar o PIN ou a biometria.',
-          ),
+          content: Text('Não foi possível cadastrar o PIN ou a biometria.'),
         ),
       );
     } finally {
@@ -395,9 +372,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       });
                     },
                     icon: Icon(
-                      mostrarSenha
-                          ? Icons.visibility_off
-                          : Icons.visibility,
+                      mostrarSenha ? Icons.visibility_off : Icons.visibility,
                     ),
                   ),
                 ),
@@ -411,9 +386,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 ElevatedButton(
                   onPressed: () {
-                    Navigator.of(context).pop(
-                      controller.text,
-                    );
+                    Navigator.of(context).pop(controller.text);
                   },
                   child: const Text('CONTINUAR'),
                 ),
@@ -439,9 +412,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Entrar'),
-      ),
+      appBar: AppBar(title: const Text('Entrar')),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -452,21 +423,14 @@ class _LoginScreenState extends State<LoginScreen> {
               children: [
                 const SizedBox(height: 32),
 
-                const Icon(
-                  Icons.person_outline,
-                  size: 80,
-                  color: Colors.green,
-                ),
+                const Icon(Icons.person_outline, size: 80, color: Colors.green),
 
                 const SizedBox(height: 24),
 
                 const Text(
-                  'Bem-vindo de volta!',
+                  'Bem-vindo!',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
                 ),
 
                 const SizedBox(height: 8),
@@ -474,9 +438,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 const Text(
                   'Entre para acessar o Mercado Autônomo.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 16,
-                  ),
+                  style: TextStyle(fontSize: 16),
                 ),
 
                 const SizedBox(height: 40),
@@ -493,14 +455,11 @@ class _LoginScreenState extends State<LoginScreen> {
                   textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(
                     labelText: 'E-mail',
-                    prefixIcon: Icon(
-                      Icons.email_outlined,
-                    ),
+                    prefixIcon: Icon(Icons.email_outlined),
                     border: OutlineInputBorder(),
                   ),
                   validator: (value) {
-                    if (value == null ||
-                        value.trim().isEmpty) {
+                    if (value == null || value.trim().isEmpty) {
                       return 'Digite seu e-mail.';
                     }
 
@@ -523,9 +482,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   },
                   decoration: InputDecoration(
                     labelText: 'Senha',
-                    prefixIcon: const Icon(
-                      Icons.lock_outline,
-                    ),
+                    prefixIcon: const Icon(Icons.lock_outline),
                     border: const OutlineInputBorder(),
                     suffixIcon: IconButton(
                       onPressed: () {
@@ -534,9 +491,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         });
                       },
                       icon: Icon(
-                        _mostrarSenha
-                            ? Icons.visibility_off
-                            : Icons.visibility,
+                        _mostrarSenha ? Icons.visibility_off : Icons.visibility,
                       ),
                     ),
                   ),
@@ -565,11 +520,8 @@ class _LoginScreenState extends State<LoginScreen> {
                             _lembrarConta = value ?? false;
                           });
                         },
-                  controlAffinity:
-                      ListTileControlAffinity.leading,
-                  title: const Text(
-                    'Lembrar desta conta',
-                  ),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: const Text('Lembrar desta conta'),
                 ),
 
                 const SizedBox(height: 16),
@@ -582,30 +534,18 @@ class _LoginScreenState extends State<LoginScreen> {
                         ? const SizedBox(
                             width: 22,
                             height: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                            ),
+                            child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text(
-                            'ENTRAR',
-                            style: TextStyle(
-                              fontSize: 17,
-                            ),
-                          ),
+                        : const Text('ENTRAR', style: TextStyle(fontSize: 17)),
                   ),
                 ),
 
                 const SizedBox(height: 12),
 
                 OutlinedButton.icon(
-                  onPressed:
-                      _entrando ? null : _entrarComPasskey,
-                  icon: const Icon(
-                    Icons.fingerprint,
-                  ),
-                  label: const Text(
-                    'ENTRAR COM PIN OU BIOMETRIA',
-                  ),
+                  onPressed: _entrando ? null : _entrarComPasskey,
+                  icon: const Icon(Icons.fingerprint),
+                  label: const Text('ENTRAR COM PIN OU BIOMETRIA'),
                 ),
 
                 const SizedBox(height: 8),
@@ -622,9 +562,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           );
                         },
-                  child: const Text(
-                    'ESQUECI MINHA SENHA',
-                  ),
+                  child: const Text('ESQUECI MINHA SENHA'),
                 ),
               ],
             ),
