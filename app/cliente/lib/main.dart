@@ -1,9 +1,13 @@
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config/supabase_config.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/signup_screen.dart';
+import 'screens/auth/update_password_screen.dart';
+
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,12 +20,45 @@ Future<void> main() async {
   runApp(const MercadoAutonomoApp());
 }
 
-class MercadoAutonomoApp extends StatelessWidget {
+class MercadoAutonomoApp extends StatefulWidget {
   const MercadoAutonomoApp({super.key});
+
+  @override
+  State<MercadoAutonomoApp> createState() => _MercadoAutonomoAppState();
+}
+
+class _MercadoAutonomoAppState extends State<MercadoAutonomoApp> {
+  @override
+  void initState() {
+    super.initState();
+
+    Supabase.instance.client.auth.onAuthStateChange.listen((data) {
+      debugPrint('AUTH EVENT: ${data.event}');
+
+      if (data.event == AuthChangeEvent.passwordRecovery) {
+        debugPrint('PASSWORD RECOVERY DETECTADO');
+
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final navigator = navigatorKey.currentState;
+
+          if (navigator == null) {
+            debugPrint('Navigator ainda não está disponível.');
+            return;
+          }
+
+          navigator.pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => const UpdatePasswordScreen()),
+            (route) => false,
+          );
+        });
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: navigatorKey,
       debugShowCheckedModeBanner: false,
       title: 'Mercado Autônomo',
       theme: ThemeData(
@@ -89,9 +126,7 @@ class WelcomePage extends StatelessWidget {
                     onPressed: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(
-                          builder: (context) => const LoginScreen(),
-                        ),
+                        MaterialPageRoute(builder: (_) => const LoginScreen()),
                       );
                     },
                     child: const Text(
@@ -113,9 +148,7 @@ class WelcomePage extends StatelessWidget {
                     onPressed: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(
-                          builder: (context) => const SignupScreen(),
-                        ),
+                        MaterialPageRoute(builder: (_) => const SignupScreen()),
                       );
                     },
                     child: const Text(
