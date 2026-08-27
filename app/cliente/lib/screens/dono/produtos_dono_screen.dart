@@ -16,6 +16,8 @@ class _ProdutosDonoScreenState extends State<ProdutosDonoScreen> {
   List<Map<String, dynamic>> _produtos = [];
   List<Map<String, dynamic>> _categorias = [];
 
+  final TextEditingController _pesquisaController = TextEditingController();
+
   @override
   void initState() {
     super.initState();
@@ -344,11 +346,33 @@ class _ProdutosDonoScreenState extends State<ProdutosDonoScreen> {
     }
   }
 
+  Widget _campoPesquisa() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      child: TextField(
+        controller: _pesquisaController,
+        decoration: InputDecoration(
+          hintText: 'Pesquisar produto...',
+          prefixIcon: const Icon(Icons.search),
+          border: const OutlineInputBorder(),
+        ),
+        onChanged: (_) {
+          setState(() {});
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Produtos')),
-      body: _buildBody(),
+      body: Column(
+        children: [
+          _campoPesquisa(),
+          Expanded(child: _buildBody()),
+        ],
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: _abrirCadastroProduto,
         child: const Icon(Icons.add),
@@ -393,15 +417,21 @@ class _ProdutosDonoScreenState extends State<ProdutosDonoScreen> {
         ),
       );
     }
+    final produtosFiltrados = _produtos.where((produto) {
+      final nome = produto['nome']?.toString().toLowerCase() ?? '';
 
+      final busca = _pesquisaController.text.trim().toLowerCase();
+
+      return nome.contains(busca);
+    }).toList();
     return RefreshIndicator(
       onRefresh: _carregarProdutos,
       child: ListView.separated(
         padding: const EdgeInsets.all(16),
-        itemCount: _produtos.length,
+        itemCount: produtosFiltrados.length,
         separatorBuilder: (_, _) => const SizedBox(height: 12),
         itemBuilder: (context, index) {
-          final produto = _produtos[index];
+          final produto = produtosFiltrados[index];
 
           final nome = produto['nome']?.toString() ?? 'Sem nome';
           final descricao = produto['descricao']?.toString() ?? '';
@@ -409,43 +439,96 @@ class _ProdutosDonoScreenState extends State<ProdutosDonoScreen> {
           final estoque = produto['estoque']?.toString() ?? '0';
 
           return Card(
-            child: ListTile(
-              leading: CircleAvatar(
-                child: const Icon(Icons.inventory_2_outlined),
-              ),
-              title: Text(
-                nome,
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-              subtitle: Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (descricao.isNotEmpty) Text(descricao),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Preço: R\$ ${double.tryParse(preco)?.toStringAsFixed(2) ?? '0.00'}',
+            margin: EdgeInsets.zero,
+            child: SizedBox(
+              height: 124,
+              child: Stack(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 68, 12),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        CircleAvatar(
+                          radius: 21,
+                          child: const Icon(Icons.inventory_2_outlined),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                nome,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              if (descricao.isNotEmpty)
+                                Text(
+                                  descricao,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Preço: R\$ '
+                                '${double.tryParse(preco)?.toStringAsFixed(2) ?? '0.00'}',
+                              ),
+                              Text('Estoque: $estoque'),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                    Text('Estoque: $estoque'),
-                  ],
-                ),
-              ),
-
-              trailing: Material(
-                color: Theme.of(context).colorScheme.primaryContainer,
-                shape: const CircleBorder(),
-                child: IconButton(
-                  tooltip: 'Editar produto',
-                  icon: Icon(
-                    Icons.edit_outlined,
-                    size: 20,
-                    color: Theme.of(context).colorScheme.onPrimaryContainer,
                   ),
-                  onPressed: () {
-                    _editarProduto(produto);
-                  },
-                ),
+
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: Material(
+                      color: Theme.of(context).colorScheme.primaryContainer,
+                      shape: const CircleBorder(),
+                      child: SizedBox(
+                        width: 40,
+                        height: 40,
+                        child: IconButton(
+                          padding: EdgeInsets.zero,
+                          tooltip: 'Editar produto',
+                          icon: Icon(
+                            Icons.edit_outlined,
+                            size: 19,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onPrimaryContainer,
+                          ),
+                          onPressed: () {
+                            _editarProduto(produto);
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  Positioned(
+                    bottom: 8,
+                    right: 8,
+                    child: SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: IconButton(
+                        padding: EdgeInsets.zero,
+                        tooltip: 'Excluir produto',
+                        icon: const Icon(Icons.delete_outline, size: 21),
+                        onPressed: () {},
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           );
